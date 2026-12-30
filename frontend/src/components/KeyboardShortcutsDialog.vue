@@ -50,7 +50,7 @@ onBeforeUnmount(() => {
     </dl>
     <label class="shortcuts-preference"><input id="enable-shortcuts" type="checkbox" :checked="enabled" @change="emit('enabled', ($event.target as HTMLInputElement).checked)" />{{ t('启用键盘快捷键') }}</label>
     <p class="shortcuts-note">{{ t('输入框、下拉菜单、操作菜单和弹窗保留自己的按键；全屏播放器支持播放快捷键。滑块保留方向键、Home 和 End，浏览器组合键照常使用。按钮聚焦时，空格仍激活按钮。') }}</p>
-    <p class="shortcuts-note">{{ t('偏好保存在当前浏览器。关闭快捷键后，仍可用问号按钮打开此说明。') }}</p>
+    <p class="shortcuts-note">{{ t('偏好保存在当前浏览器。关闭快捷键后，仍可从设置或全屏播放器打开此说明。') }}</p>
   </dialog>
 </template>
 

@@ -67,7 +67,12 @@ onBeforeUnmount(() => {
           <ShortcutHelpButton :open="!!shortcutsOpen" :enabled="shortcutsEnabled" @open="emit('shortcuts')" />
         </header>
         <div class="now-playing-stage">
-          <TrackArtwork class="now-playing-artwork" :url="track.coverUrl" />
+          <div :key="track.id" class="record-sleeve">
+            <div class="vinyl" :class="{ spinning: playing && !buffering }" aria-hidden="true">
+              <span class="vinyl-label"></span>
+            </div>
+            <TrackArtwork class="now-playing-artwork" :url="track.coverUrl" :track-id="track.id" />
+          </div>
           <div class="now-playing-information">
             <h3 class="now-playing-track-title">{{ track.title }}</h3>
             <p class="now-playing-track-artist">{{ track.artist || t('未知歌手') }}</p>

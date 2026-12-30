@@ -46,6 +46,31 @@ async function mode(value: string) {
   expect(wrapper.get('#playback-mode').attributes('data-mode')).toBe(value)
 }
 async function end() { await wrapper.get('audio').trigger('ended'); await flushPromises() }
+
+it('plays the collection from the beginning and keeps shuffled tracks distinct within a round', async () => {
+  const audio = await open()
+  await mode('repeat-one')
+  await button('播放 甲')
+  audio.currentTime = 30
+  await wrapper.get('.play-all').trigger('click')
+  await flushPromises()
+  expect(audio.currentTime).toBe(0)
+  expect(audio.loop).toBe(false)
+  expect(wrapper.get('#playback-mode').attributes('data-mode')).toBe('sequential')
+  await end()
+  expect(audio.getAttribute('src')).toBe(second.audioUrl)
+  vi.spyOn(Math, 'random').mockReturnValue(0)
+  await wrapper.get('.shuffle-all').trigger('click')
+  await flushPromises()
+  expect(wrapper.get('#playback-mode').attributes('data-mode')).toBe('shuffle')
+  expect(audio.getAttribute('src')).toBe(first.audioUrl)
+  const seen = new Set([audio.getAttribute('src')])
+  for (let i = 0; i < 2; i++) {
+    await end()
+    seen.add(audio.getAttribute('src'))
+  }
+  expect(seen.size).toBe(3)
+})
 async function remove(title: string) {
   await button(`更多操作 ${title}`); await wrapper.get('[data-action="delete"]').trigger('click'); await flushPromises()
   await wrapper.get('.dialog-confirm').trigger('click'); await flushPromises()
@@ -69,7 +94,7 @@ describe('playback modes', () => {
   it('changes modes without touching source, time, playing or paused state', async () => {
     const audio = await open(); await button('播放 甲'); audio.currentTime = 37
     expect(wrapper.find('select#playback-mode').exists()).toBe(false)
-    for (const value of ['repeat-one', 'shuffle', 'sequential']) {
+    for (const value of ['repeat-one', 'shuffle', 'repeat-all', 'sequential']) {
       await wrapper.get('#playback-mode').trigger('click'); await flushPromises()
       expect(wrapper.get('#playback-mode').attributes('data-mode')).toBe(value)
       expect(wrapper.get('#playback-mode').attributes('aria-label')).toContain('点击切换为')

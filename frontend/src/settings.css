@@ -1,0 +1,75 @@
+.settings-panel {
+  position: fixed;
+  inset: 0 0 var(--player-height) auto;
+  z-index: 8;
+  width: min(100%, var(--settings-width));
+  padding: clamp(20px, 1.65vw, 32px) clamp(20px, 1.39vw, 28px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border-left: 1px solid var(--active-line);
+  background: color-mix(in srgb, var(--surface) 85%, var(--page-bg));
+  font-size: clamp(16px, 1.32vw, 22px);
+}
+.settings-panel header, .preference, .storage-heading, .storage-metrics > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.settings-panel header { margin-bottom: 1.4em; }
+.settings-panel header h2 { font-size: 1.64em; font-weight: 650; }
+.settings-close, .storage-heading button {
+  display: grid;
+  place-items: center;
+  border-radius: 8px;
+  padding: .2em;
+  width: 36px;
+  height: 36px;
+}
+.settings-close { align-self: flex-start; margin: -.23em -.3em 0 0; }
+.settings-close svg { width: 1.34em; height: 1.34em; }
+.settings-close:hover, .storage-heading button:hover, .preference:hover { background: var(--hover-bg); color: var(--accent); }
+.theme-selector { border: none; padding: 0; margin: 0; min-width: 0; }
+.theme-selector legend, .storage-heading h2 { font-size: 1em; font-weight: 600; padding: 0; }
+.theme-options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .64em; margin-top: .9em; }
+.theme-options label { position: relative; cursor: pointer; text-align: center; }
+.theme-options img { display: block; width: 100%; aspect-ratio: 1.47; object-fit: cover; object-position: 70% 50%; border-radius: .55em; }
+.theme-options span { display: block; margin-top: .44em; font-size: .92em; }
+.theme-options input:checked + img { outline: 3px solid var(--accent); outline-offset: -2px; }
+.theme-options input:focus-visible + img { outline: 2px solid var(--text); outline-offset: 3px; }
+.theme-options label:hover img { filter: brightness(1.13); }
+.theme-options svg { position: absolute; top: .44em; right: .44em; color: var(--accent); background: var(--on-accent); border-radius: 50%; width: 1.26em; height: 1.26em; }
+.settings-links { border-block: 1px solid var(--active-line); padding: .48em 0; margin: 1.36em 0 1.45em; }
+.preference, .sort-tracks {
+  position: relative;
+  min-height: 36px;
+  border-radius: 7px;
+}
+.preference { gap: .91em; padding: 0 .15em; min-height: 2.85em; width: 100%; justify-content: start; text-align: left; }
+.preference svg, .storage-heading > svg { width: 1.42em; height: 1.42em; flex: none; }
+.preference span { margin-left: auto; font-size: .95em; color: var(--text-secondary); }
+.preference .preference-caret { width: .94em; height: .94em; }
+.shortcuts-toggle .preference-caret { margin-left: auto; }
+.preference select, .sort-tracks select {
+  position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; color: var(--text); background: var(--surface); font: inherit; cursor: pointer;
+}
+.preference:focus-within, .sort-tracks:focus-within { outline: 2px solid var(--accent); outline-offset: 3px; }
+.storage-heading { justify-content: start; gap: .91em; padding-left: .15em; }
+.storage-heading button { margin-left: auto; color: var(--muted); font-size: .78em; }
+.storage-panel meter { display: block; width: 100%; margin: .64em 0 .4em; height: 1em; }
+.storage-panel meter::-webkit-meter-bar { background: var(--progress-track); border: 0; }
+.storage-panel meter::-webkit-meter-optimum-value { background: var(--accent); border-radius: 6px; }
+.storage-metrics > div { gap: 12px; line-height: 1.95; font-size: .96em; color: var(--text-secondary); }
+.storage-metrics strong { color: var(--text); font-weight: 400; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.storage-details, .storage-unavailable, .storage-warning { margin-top: .8em; font-size: .78em; line-height: 1.7; color: var(--muted); }
+.storage-details summary { width: fit-content; cursor: pointer; }
+.storage-details summary:hover { color: var(--text); }
+.storage-policy, .storage-note { margin-top: 8px; }
+.settings-panel .storage-warning { color: var(--danger); }
+.settings-scrim { position: fixed; inset: 0; background: var(--panel-backdrop); z-index: 21; }
+@media (max-width: 1099px) {
+  .settings-panel { bottom: 0; z-index: 22; width: min(390px, 100%); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .settings-panel { animation: reveal-panel .2s ease-out; }
+  @keyframes reveal-panel { from { opacity: 0; transform: translateX(24px); } }
+}

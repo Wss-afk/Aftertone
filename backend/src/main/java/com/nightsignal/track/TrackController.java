@@ -4,9 +4,11 @@ import java.io.IOException;
 import java.net.URI;
 import java.util.List;
 import org.springframework.core.io.*;
+import org.springframework.core.io.support.ResourceRegion;
 import org.springframework.http.*;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
+import org.springframework.web.context.request.WebRequest;
 
 @RestController
 @RequestMapping("/api/v1/tracks")
@@ -54,32 +56,45 @@ public class TrackController {
     }
 
     @GetMapping("/{id}/cover")
-    public ResponseEntity<byte[]> cover(@PathVariable long id, @RequestParam(value = "v", required = false) String version) {
-        return ResponseEntity.ok().contentType(MediaType.IMAGE_JPEG)
+    public ResponseEntity<byte[]> cover(@PathVariable long id, @RequestParam(value = "v", required = false) String version,
+            WebRequest request) {
+        var image = service.cover(id, version, request::checkNotModified);
+        var response = ResponseEntity.status(image.isPresent() ? HttpStatus.OK : HttpStatus.NOT_MODIFIED)
                 .header("X-Content-Type-Options", "nosniff")
-                .header(HttpHeaders.CACHE_CONTROL, "private, no-cache")
-                .body(service.cover(id, version));
+                .header(HttpHeaders.CACHE_CONTROL, "private, no-cache");
+        return image.isEmpty() ? response.build() : response.contentType(MediaType.IMAGE_JPEG).body(image.get());
     }
 
-    @GetMapping("/{id}/audio")
-    public ResponseEntity<?> audio(@PathVariable long id,
-            @RequestHeader(value = "Range", required = false) String range) throws IOException {
-        Track track = service.find(id);
-        Resource resource = new FileSystemResource(storage.read(track.getStorageKey()));
-        long length = resource.contentLength();
-        if (range != null) {
-            try {
-                if (HttpRange.parseRanges(range).isEmpty()) throw new IllegalArgumentException();
-                HttpRange.toResourceRegions(HttpRange.parseRanges(range), resource);
-            } catch (IllegalArgumentException e) {
-                return ResponseEntity.status(HttpStatus.REQUESTED_RANGE_NOT_SATISFIABLE)
-                        .header(HttpHeaders.CONTENT_RANGE, "bytes */" + length)
-                        .header(HttpHeaders.ACCEPT_RANGES, "bytes").build();
-            }
+    @GetMapping(value = "/{id}/audio", headers = "!Range")
+    public ResponseEntity<Resource> audio(@PathVariable long id) {
+        return ResponseEntity.ok().headers(audioHeaders()).body(audioResource(id));
+    }
+
+    @GetMapping(value = "/{id}/audio", headers = "Range")
+    public ResponseEntity<List<ResourceRegion>> audioRange(@PathVariable long id,
+            @RequestHeader("Range") String range) throws IOException {
+        Resource resource = audioResource(id);
+        try {
+            var ranges = HttpRange.parseRanges(range);
+            if (ranges.isEmpty()) throw new IllegalArgumentException();
+            var regions = HttpRange.toResourceRegions(ranges, resource);
+            return ResponseEntity.status(HttpStatus.PARTIAL_CONTENT).headers(audioHeaders()).body(regions);
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.status(HttpStatus.REQUESTED_RANGE_NOT_SATISFIABLE)
+                    .header(HttpHeaders.CONTENT_RANGE, "bytes */" + resource.contentLength())
+                    .header(HttpHeaders.ACCEPT_RANGES, "bytes").build();
         }
-        return ResponseEntity.ok().contentType(MediaType.parseMediaType("audio/mpeg"))
-                .header(HttpHeaders.ACCEPT_RANGES, "bytes")
-                .header(HttpHeaders.CACHE_CONTROL, "private, max-age=3600")
-                .body(resource);
+    }
+
+    private Resource audioResource(long id) {
+        return new FileSystemResource(storage.read(service.find(id).getStorageKey()));
+    }
+
+    private static HttpHeaders audioHeaders() {
+        var headers = new HttpHeaders();
+        headers.setContentType(MediaType.parseMediaType("audio/mpeg"));
+        headers.set(HttpHeaders.ACCEPT_RANGES, "bytes");
+        headers.setCacheControl("private, max-age=3600");
+        return headers;
     }
 }

@@ -66,7 +66,7 @@ class TrackDetailsServiceTest {
         service.rename(9, "歌");
         verify(artwork).deleteById(9L);
         verifyNoInteractions(storage);
-        assertEquals("COVER_NOT_FOUND", assertThrows(ApiException.class, () -> service.cover(9, null)).code);
+        assertEquals("COVER_NOT_FOUND", assertThrows(ApiException.class, () -> service.cover(9, null, v -> true)).code);
     }
 
     @Test void oldTracksAreSupplementedOnceWithoutChangingUserTitleOrArtist() {

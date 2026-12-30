@@ -8,15 +8,17 @@ Aftertone is a personal music library and player that runs on your computer and 
 
 - **Batch import:** Drag in multiple files, follow each track’s progress, skip exact duplicates, and retry failed imports individually.
 - **Automatic audio processing:** Keep valid MP3 files as-is. FFmpeg converts supported formats such as M4A, AAC, WAV, FLAC, and Ogg to MP3 for playback.
-- **Library management:** Search by title or artist, read embedded tags and artwork on import, and edit titles, artists, albums, and covers.
-- **Favorites and playlists:** Save favorite tracks and build custom playlists. Start playback from the library, favorites, or a playlist.
-- **Playback controls:** Seek, adjust volume, use Space to play or pause, and switch between sequential playback, repeat-one, and shuffle.
-- **Keyboard shortcuts:** Control playback, skip tracks, seek, adjust volume, and focus search. Press `?` or use the question mark button for bilingual help and a saved on/off preference.
-- **Full-window player:** Click the bottom player’s artwork or title for a focused view with a large cover, playback controls, favorites, and volume. Return with the back button or Escape without interrupting playback or losing your place in the library.
-- **Resume playback:** Reopen Aftertone in the same browser to return to the last track and position. Press Play to continue.
-- **Playback queue:** Choose Play Next from a track’s menu, then open the queue from the bottom player to reorder upcoming songs. Manually queued songs play before the rest of the original library, favorites, or playlist.
-- **Visual themes:** Choose Rainy Night or Forest Green from the theme selector in the header. Your browser remembers the choice, and you can switch while listening.
-- **Interface languages:** Switch between Simplified Chinese and English in the header. The choice is saved in your browser. Playback, searches, queues, and pending imports continue while labels and messages update.
+- **Library management:** Search across titles, artists, and albums. Imports read embedded tags and artwork. You can edit track details and replace covers. Tracks without artwork use one of four local illustrations without changing your music files.
+- **Collection playback:** Start the library, favorites, or a playlist with Play all or Shuffle. The banner shows the combined duration when all track lengths are known. Search and sort the library by title, artist, or album. The queue keeps its order until you select a track or start the collection again.
+- **Favorites and playlists:** Use the list-plus button beside any track or in the bottom player to choose a playlist or create one without interrupting playback. A check mark identifies playlists that already contain the track.
+- **Playback controls** include sequential play, repeat one, shuffle, and repeat all. Hover over the seek bar to preview a time. On supported browsers, hardware media keys and system playback controls use the same queue.
+- **Keyboard shortcuts:** Control playback, skip tracks, seek, adjust volume, and focus search. Press `?` or open Settings → Keyboard shortcuts for bilingual help and a saved on/off preference.
+- **Full-window player:** Click the bottom player’s artwork, title, or expand button for a record sleeve and spinning vinyl label with playback controls, favorites, and volume. The label stops when paused and respects reduced motion. Return with the back button or Escape without interrupting playback or losing your place in the library.
+- **Resume playback** restores the last track, position, source, queue, volume, mute state, playback mode and library sort in the same browser. Playback stays paused until you press Play.
+- **Recently played** groups the last 200 distinct songs by local day. Search the history, replay a song or clear the records in this browser without interrupting playback.
+- **Playback queue** opens from the bottom player. Drag a grip, use the arrows, play a song directly, remove it from the queue, or clear manual requests. Play Next takes priority over the source list. During the final 20 seconds, the player can preload the next track.
+- **Visual themes:** Choose Rainy Night or Forest Green under Settings → Appearance. Your browser remembers the choice, and you can switch while listening.
+- **Interface languages:** Switch between Simplified Chinese and English in Settings. The choice is saved in your browser. Playback, searches, queues, and pending imports continue while labels and messages update.
 - **Storage protection:** See how much space your library uses and how much is free. Imports pause when the disk falls below the configured free-space threshold.
 
 ## Keyboard shortcuts
@@ -31,7 +33,7 @@ Aftertone is a personal music library and player that runs on your computer and 
 | / | Focus search and select its current text |
 | ? | Open keyboard help |
 
-Shortcuts are enabled by default. The help panel can disable them and remembers the choice in your browser; its question mark button remains available. Inputs, menus, action dialogs, and native slider navigation retain their own keys. Space activates a focused button normally. Seeking and volume support held keys; toggles and track skips trigger once per press. In Now Playing, `/` returns to the library view before focusing search, while playback continues.
+Shortcuts are enabled by default. The help panel saves your preference in the browser. You can reopen it from Settings or the full-window player even when shortcuts are disabled. Inputs, menus, action dialogs, and native slider navigation retain their own keys. Space activates a focused button normally. Seeking and volume support held keys; toggles and track skips trigger once per press. In Now Playing, `/` returns to the library view before focusing search, while playback continues.
 
 ## How it works
 
@@ -62,7 +64,7 @@ In another PowerShell window, run:
 .\scripts\start-frontend.ps1
 ```
 
-Open [http://127.0.0.1:5173](http://127.0.0.1:5173) and import some audio. Choose Simplified Chinese or English from the language selector in the header; a fresh browser defaults to Simplified Chinese. The backend and frontend bind to localhost by default.
+Open [http://127.0.0.1:5173](http://127.0.0.1:5173) and import some audio. Open Settings from the gear icon to change the language, theme, or keyboard shortcuts and check storage. Settings and the playlist picker start closed. A fresh browser defaults to Simplified Chinese. The backend and frontend bind to localhost by default.
 
 ## Project layout
 

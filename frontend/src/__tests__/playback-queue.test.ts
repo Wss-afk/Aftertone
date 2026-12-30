@@ -285,3 +285,205 @@ describe('queue panel and player', () => {
     expect(audio.getAttribute('src')).toBeNull()
   })
 })
+
+describe('remembered playback and recent tracks', () => {
+  it('groups actual plays by day, filters stale tracks and never records a seek as another play', async () => {
+    const yesterday = new Date()
+    yesterday.setDate(yesterday.getDate() - 1)
+    yesterday.setHours(20, 35, 0)
+    localStorage.setItem('aftertone.recent', JSON.stringify([
+      { id: 2, at: yesterday.getTime(), createdAt: library[1]!.createdAt },
+      { id: 3, at: yesterday.getTime(), createdAt: 'different recording' },
+      { id: 99, at: yesterday.getTime(), createdAt: library[1]!.createdAt },
+    ]))
+    await open()
+    vi.mocked(HTMLMediaElement.prototype.play).mockRejectedValueOnce(new Error('offline'))
+    await click('播放 曲目 4')
+    await click('播放 曲目 1')
+    await wrapper!.get('.recent-toggle').trigger('click')
+    expect(wrapper!.findAll('.recent-day h2').map(item => item.text())).toEqual(['今天', '昨天'])
+    expect(wrapper!.findAll('.track-time')[1]!.text()).toBe('20:35')
+    await wrapper!.get('#track-search').setValue('曲目 2')
+    expect(wrapper!.findAll('.track-button')).toHaveLength(1)
+    expect(wrapper!.find('.clear-recent').exists()).toBe(false)
+    await wrapper!.get('#track-search').setValue('')
+    await click('播放 曲目 2')
+    expect(wrapper!.findAll('.recent-day h2')).toHaveLength(1)
+    expect(wrapper!.findAll('.track-name strong').map(item => item.text())).toEqual(['曲目 2', '曲目 1'])
+    await wrapper!.get('.clear-recent').trigger('click')
+    await wrapper!.get('.clear-dialog .dialog-confirm').trigger('click')
+    await wrapper!.get('audio').trigger('playing')
+    expect(wrapper!.get('.empty-state').text()).toContain('还没有播放记录')
+    expect(deleteTrack).not.toHaveBeenCalled()
+  })
+
+  it('keeps the original recent order during replay, clearing history and advancing', async () => {
+    const audio = await open()
+    for (const id of [1, 2, 3]) await click('播放 曲目 ' + id)
+    await wrapper!.get('.recent-toggle').trigger('click')
+    await wrapper!.get('.play-all').trigger('click')
+    await flushPromises()
+    await end()
+    expect(audio.getAttribute('src')).toBe(library[1]!.audioUrl)
+    await wrapper!.get('.clear-recent').trigger('click')
+    await wrapper!.get('.clear-dialog .dialog-confirm').trigger('click')
+    expect(audio.paused).toBe(false)
+    await end()
+    expect(audio.getAttribute('src')).toBe(library[0]!.audioUrl)
+    expect(wrapper!.findAll('.track-button')).toHaveLength(1)
+  })
+
+  it('restores a paused playlist, manual and reordered source tracks, sort, mute and volume', async () => {
+    const audio = await open()
+    await wrapper!.get('select[aria-label="歌曲排序"]').setValue('oldest')
+    await wrapper!.get('.playlist-nav-item').trigger('click')
+    await click('播放 曲目 1')
+    await wrapper!.get('.library-navigation button').trigger('click')
+    await enqueue('曲目 4')
+    await click('播放队列')
+    await click('上移 曲目 3')
+    await wrapper!.get('.volume-slider').setValue(.34)
+    await click('静音')
+    audio.currentTime = 31
+    const history = localStorage.getItem('aftertone.recent')
+    wrapper!.unmount()
+    const restored = await open()
+    await wrapper!.get('audio').trigger('loadedmetadata')
+    expect(restored.paused).toBe(true)
+    expect(restored.currentTime).toBe(31)
+    expect(restored.muted).toBe(true)
+    expect(restored.volume).toBeCloseTo(.34)
+    expect(localStorage.getItem('aftertone.recent')).toBe(history)
+    expect((wrapper!.get('select[aria-label="歌曲排序"]').element as HTMLSelectElement).value).toBe('oldest')
+    await click('播放队列')
+    expect(wrapper!.get('.queue-origin').text()).toContain('夜听')
+    expect(wrapper!.findAll('.queue-play strong').map(row => row.text())).toEqual(['曲目 4', '曲目 3', '曲目 2'])
+    await click('下一首')
+    expect(restored.getAttribute('src')).toBe(library[3]!.audioUrl)
+    await end()
+    expect(restored.getAttribute('src')).toBe(library[2]!.audioUrl)
+  })
+
+  it('ignores malformed browser data while keeping valid playback and library controls', async () => {
+    localStorage.setItem('aftertone.player.v1', '{"volume":20,"sort":"__proto__"}')
+    localStorage.setItem('aftertone.recent', '{')
+    await open()
+    await click('播放 曲目 1')
+    wrapper!.unmount()
+    localStorage.setItem('aftertone.queue.v1', '{"scope":[]}')
+    const audio = await open()
+    expect(audio.volume).toBe(1)
+    await click('下一首')
+    expect(audio.getAttribute('src')).toBe(library[1]!.audioUrl)
+  })
+})
+
+describe('queue actions and playback controls', () => {
+  it('wraps within the active list, respects removals, and supports a single song', async () => {
+    const q = queueFor()
+    q.mode.value = 'repeat-all'
+    await nextTick()
+    q.start(3)
+    q.removeTrack(2, false)
+    expect([q.advance(), q.advance(), q.advance()]).toEqual([1, 3, 1])
+    q.tracks.value = [library[0]!]
+    expect(q.advance()).toBe(1)
+    q.mode.value = 'sequential'
+    await nextTick()
+    expect(q.advance()).toBeUndefined()
+  })
+
+  it('continues from the current source position when switching out of a prepared shuffle', async () => {
+    const queue = queueFor()
+    queue.start(2)
+    queue.mode.value = 'shuffle'
+    await nextTick()
+    queue.prepareUpcoming()
+    expect(queue.sourceTracks.value.map(item => item.id)).toContain(1)
+    queue.mode.value = 'repeat-all'
+    await nextTick()
+    expect(queue.sourceTracks.value.map(item => item.id)).toEqual([3])
+    expect([queue.advance(), queue.advance(), queue.advance()]).toEqual([3, 1, 2])
+  })
+
+  it('plays a queue choice without losing the rest and clears only manual entries', async () => {
+    const audio = await open()
+    await click('播放 曲目 1')
+    await enqueue('曲目 2')
+    await click('播放队列')
+    await click('播放队列中的「曲目 4」')
+    expect(audio.getAttribute('src')).toBe(library[3]!.audioUrl)
+    expect(wrapper!.get('.queue-manual').text()).toContain('曲目 2')
+    await wrapper!.get('.clear-queued').trigger('click')
+    expect(wrapper!.find('.queue-manual').exists()).toBe(false)
+    expect(wrapper!.get('.queue-source').text()).toContain('曲目 3')
+    await click('移出队列 曲目 3')
+    expect(wrapper!.get('.queue-source').text()).toContain('已到当前列表末尾')
+    expect(wrapper!.findAll('.track-button')).toHaveLength(4)
+    expect(deleteTrack).not.toHaveBeenCalled()
+  })
+
+  it('uses the Media Session API when available and releases action handlers', async () => {
+    const handlers = new Map<string, MediaSessionActionHandler | null>()
+    const session = {
+      setActionHandler(action: string, handler: MediaSessionActionHandler | null) {
+        if (action === 'seekbackward') throw new Error('not supported')
+        handlers.set(action, handler)
+      },
+      setPositionState: vi.fn(), metadata: null, playbackState: 'none',
+    }
+    vi.stubGlobal('MediaMetadata', class { constructor(data: MediaMetadataInit) { Object.assign(this, data) } })
+    Object.defineProperty(navigator, 'mediaSession', { configurable: true, value: session })
+    try {
+      const audio = await open()
+      await click('播放 曲目 1')
+      await wrapper!.get('audio').trigger('loadedmetadata')
+      expect(session.metadata).toMatchObject({ title: '曲目 1', artist: '歌手' })
+      expect(session.playbackState).toBe('playing')
+      handlers.get('seekto')!({ action: 'seekto', seekTime: 53 })
+      expect(audio.currentTime).toBe(53)
+      handlers.get('pause')!({ action: 'pause' })
+      await nextTick()
+      expect(session.playbackState).toBe('paused')
+      handlers.get('nexttrack')!({ action: 'nexttrack' })
+      await flushPromises()
+      expect(audio.getAttribute('src')).toBe(library[1]!.audioUrl)
+      wrapper!.unmount()
+      wrapper = undefined
+      expect([...handlers.values()].every(value => value === null)).toBe(true)
+      expect(session.metadata).toBeNull()
+    } finally {
+      Reflect.deleteProperty(navigator, 'mediaSession')
+      vi.unstubAllGlobals()
+    }
+  })
+
+  it('preloads just the scheduled song near the end and cancels the request on pause', async () => {
+    const created: HTMLAudioElement[] = []
+    vi.stubGlobal('Audio', class {
+      constructor() {
+        const element = document.createElement('audio')
+        created.push(element)
+        return element
+      }
+    })
+    try {
+      const audio = await open()
+      await click('播放 曲目 1')
+      await wrapper!.get('audio').trigger('loadedmetadata')
+      audio.currentTime = 79
+      await wrapper!.get('audio').trigger('timeupdate')
+      expect(created).toHaveLength(0)
+      audio.currentTime = 80
+      await wrapper!.get('audio').trigger('timeupdate')
+      expect(created).toHaveLength(1)
+      expect(created[0]!.getAttribute('src')).toBe(library[1]!.audioUrl)
+      await enqueue('曲目 4')
+      expect(created[0]!.getAttribute('src')).toBeNull()
+      expect(created.at(-1)!.getAttribute('src')).toBe(library[3]!.audioUrl)
+      expect(HTMLMediaElement.prototype.play).toHaveBeenCalledTimes(1)
+      await click('暂停')
+      expect(created.at(-1)!.getAttribute('src')).toBeNull()
+    } finally { vi.unstubAllGlobals() }
+  })
+})

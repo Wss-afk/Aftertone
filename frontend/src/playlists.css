@@ -1,9 +1,6 @@
 .playlist-navigation {
   display: flex;
   flex-direction: column;
-  min-height: 0;
-  margin: 22px 0 14px;
-  padding-top: 14px;
   border-top: 1px solid var(--line);
 }
 .playlist-navigation-heading, .playlist-view-actions {
@@ -12,31 +9,57 @@
   justify-content: space-between;
   gap: 12px;
 }
-.playlist-navigation-heading { padding: 0 8px 7px; }
-.playlist-navigation-heading h2 { color: var(--muted); font-size: 11px; }
-.playlist-create { color: var(--accent); }
 .playlist-navigation nav { overflow-y: auto; }
-.sidebar .playlist-nav-item { padding: 10px 8px; }
 .sidebar .playlist-nav-item .playlist-nav-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: inherit; }
 .playlist-load-error { padding: 5px 8px; font-size: 11px; color: var(--muted); }
 .playlist-load-error button { color: var(--accent); text-decoration: underline; }
 .playlist-view-actions { justify-content: flex-end; }
 .playlist-view-actions .playlist-delete { color: var(--danger); }
 .playlist-delete-confirm { background: var(--danger-fill); color: var(--on-danger); }
-.library-heading > div:first-child { min-width: 0; overflow-wrap: anywhere; }
-.playlist-dialog select {
-  width: 100%;
-  padding: 10px 12px;
-  border: 1px solid var(--control-line);
-  border-radius: 6px;
-  background: var(--surface);
-  color: inherit;
-  font: inherit;
-}
-.playlist-dialog select:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
-@media (max-width: 700px) {
-  .playlist-navigation { flex-basis: 100%; margin: 12px 0 0; padding-top: 8px; }
-  .playlist-navigation nav { display: flex; overflow-x: auto; }
-  .sidebar .playlist-nav-item { flex-shrink: 0; max-width: 180px; }
+.playlist-picker {
+  --cover-size: clamp(34px, 2.85vw, 48px);
+  position: fixed;
+  z-index: 24;
+  width: min(clamp(242px, 17.4vw, 308px), calc(100vw - 20px));
+  padding: .68em 1.12em .45em;
+  border-radius: .9em;
+  border: 1px solid var(--control-line);
+  box-shadow: 0 16px 40px var(--shadow-medium);
+  background: var(--surface-raised);
+  color: var(--text);
+  font-size: var(--ui-size);
+  max-height: calc(100dvh - var(--player-height) - 20px);
+}
+.playlist-picker[data-side="left-end"]::after {
+  content: "";
+  position: absolute;
+  top: clamp(18px, var(--tip-top), calc(100% - 18px));
+  right: 0;
+  border: solid var(--control-line);
+  border-width: 1px 1px 0 0;
+  transform: translate(51%, -50%) rotate(45deg);
+  background: var(--surface-raised);
+  width: .9em; height: .9em;
+}
+.playlist-picker header, .playlist-picker button { display: flex; align-items: center; gap: .76em; }
+.playlist-picker header { margin-bottom: .32em; justify-content: space-between; }
+.playlist-picker h3 { font-weight: 600; font-size: 1.08em; }
+.playlist-picker button { border-radius: 7px; padding: .36em; }
+.playlist-picker button:hover:not(:disabled), .playlist-picker button:focus-visible { background: var(--hover-bg); }
+.playlist-picker button:focus-visible { outline-offset: 0; }
+.playlist-picker svg { width: 1.36em; height: 1.36em; flex: none; }
+.picker-close { margin-right: -.36em; color: var(--muted); font-size: .85em; }
+.picker-list { margin: 0 -.36em; overflow-y: auto; overscroll-behavior: contain; max-height: min(40vh, calc(100dvh - var(--player-height) - 170px)); }
+.picker-list button { width: 100%; text-align: left; padding-block: .21em; min-height: 44px; }
+.picker-list span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.picker-list svg { margin-left: auto; }
+.playlist-picker .picker-create { color: var(--accent); justify-content: start; padding: .55em 0; width: 100%; }
+.picker-list ~ .picker-create { margin-top: .5em; border-top: 1px solid var(--active-line); border-radius: 0; }
+.playlist-dialog form > p:first-of-type:not(.rename-error) { overflow-wrap: anywhere; color: var(--text-secondary); font-size: 14px; line-height: 1.6; margin-bottom: 20px; }
+.playlist-picker p { color: var(--danger); font-size: .85em; line-height: 1.45; overflow-wrap: anywhere; }
+.playlist-picker p button { display: inline-flex; color: var(--accent); }
+@media (max-height: 500px) {
+  .playlist-picker { overflow-y: auto; max-height: calc(100dvh - 24px); }
+  .picker-list { max-height: 30vh; }
 }

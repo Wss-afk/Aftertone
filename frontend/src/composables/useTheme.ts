@@ -2,7 +2,7 @@ import { ref } from 'vue'
 
 export const THEME_KEY = 'aftertone.theme'
 export const THEMES = [
-  { id: 'rainy-night', label: '雨夜蓝灰', background: '#171b1d' },
+  { id: 'rainy-night', label: '雨夜蓝灰', background: '#0d111b' },
   { id: 'forest', label: '森林绿', background: '#121514' },
 ] as const
 export type Theme = typeof THEMES[number]['id']

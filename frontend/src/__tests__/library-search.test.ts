@@ -40,6 +40,31 @@ async function button(label: string) { await wrapper.get(`button[aria-label="${l
 const titles = () => wrapper.findAll('.track-name strong').map(item => item.text())
 
 describe('library search', () => {
+  it('keeps the active queue when sorting and uses the new order on play all', async () => {
+    const audio = await open()
+    await button('播放 Cloud')
+    await wrapper.get('.sort-tracks select').setValue('oldest')
+    expect(titles()).toEqual([third.title, second.title, first.title])
+    audio.dispatchEvent(new Event('ended'))
+    await flushPromises()
+    expect(audio.getAttribute('src')).toBe(second.audioUrl)
+    await wrapper.get('.play-all').trigger('click')
+    expect(audio.getAttribute('src')).toBe(third.audioUrl)
+    await wrapper.get('.sort-tracks select').setValue('latest')
+    await button('下一首')
+    expect(audio.getAttribute('src')).toBe(second.audioUrl)
+  })
+
+  it('combines normalized album, artist and title terms and updates after a refresh', async () => {
+    vi.mocked(listTracks).mockResolvedValueOnce([{ ...first, album: 'Blue Sky' }, second])
+    await open()
+    await search('ＳＫＹ cloud galdive')
+    expect(titles()).toEqual(['Cloud'])
+    await wrapper.get('.refresh-library').trigger('click')
+    await flushPromises()
+    expect(titles()).toEqual([])
+  })
+
   it('matches partial song or artist names, Chinese, case and full-width characters', async () => {
     await open()
     for (const [query, expected] of [
@@ -73,7 +98,7 @@ describe('library search', () => {
     expect(wrapper.find('[aria-label="清空搜索"]').exists()).toBe(false)
     await search('　   ')
     expect(titles()).toEqual(library.map(track => track.title))
-    expect(wrapper.get('.list-heading h2').text()).toContain('最近上传')
+    expect(wrapper.get('.list-heading h2').text()).toContain('全部歌曲')
   })
 
   it('offers an empty-result reset and supports Escape without submitting or navigating', async () => {

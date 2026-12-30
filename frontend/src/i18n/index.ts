@@ -47,7 +47,7 @@ export function createI18n() {
   return { locale: readonly(locale), t, text, setLocale }
 }
 
-type I18n = ReturnType<typeof createI18n>
+export type I18n = ReturnType<typeof createI18n>
 const key: InjectionKey<I18n> = Symbol('aftertone.i18n')
 export function provideI18n() {
   const i18n = createI18n()

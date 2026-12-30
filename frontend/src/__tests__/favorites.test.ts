@@ -149,6 +149,18 @@ it('continues the last unfavorited track without selecting nonfavorites afterwar
   await end(); expect(play).toHaveBeenCalledTimes(1)
 })
 
+it('never loops an unfavorited song when the last favorite is removed', async () => {
+  library[2]!.favorite = false
+  await open()
+  await favorites()
+  await click('播放 Cloud')
+  await mode('repeat-all')
+  await heart('Cloud', true)
+  expect(wrapper.get('button[aria-label="下一首"]').attributes('disabled')).toBeDefined()
+  await end()
+  expect(play).toHaveBeenCalledTimes(1)
+})
+
 it('shuffle stays inside favorites and skips removed favorites in its history', async () => {
   await open(); await favorites(); await click('播放 Cloud'); await mode('shuffle'); await click('下一首')
   expect(wrapper.get('.now-playing strong').text()).toBe('夜航')

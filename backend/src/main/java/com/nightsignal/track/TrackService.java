@@ -9,14 +9,17 @@ import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.HexFormat;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.function.Predicate;
 import org.slf4j.*;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.boot.context.event.ApplicationReadyEvent;
 import org.springframework.context.event.EventListener;
 import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.*;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -113,12 +116,16 @@ public class TrackService {
         }
     }
 
-    public byte[] cover(long id, String version) {
+    // Keep the version and the image in the same MySQL snapshot. A cache hit needs no BLOB.
+    @Transactional(readOnly = true)
+    public Optional<byte[]> cover(long id, String version, Predicate<String> alreadyCached) {
         Track track = find(id);
         if (track.getCoverVersion() == null || (version != null && !version.equals(track.getCoverVersion())))
             throw new ApiException(HttpStatus.NOT_FOUND, "COVER_NOT_FOUND", "没有找到这首歌的封面。");
-        return artwork.findById(id).orElseThrow(() ->
-                new ApiException(HttpStatus.NOT_FOUND, "COVER_NOT_FOUND", "没有找到这首歌的封面。")).getImageData();
+        if (alreadyCached.test(track.getCoverVersion())) return Optional.empty();
+        TrackArtwork cover = artwork.findById(id).orElseThrow(() ->
+                new ApiException(HttpStatus.NOT_FOUND, "COVER_NOT_FOUND", "没有找到这首歌的封面。"));
+        return Optional.of(cover.getImageData());
     }
 
     private void saveArtwork(Track track, byte[] image) {

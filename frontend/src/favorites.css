@@ -9,7 +9,6 @@
 .favorite-button.is-favorite { color: var(--accent); }
 .favorite-button[aria-busy="true"] { opacity: .45; }
 .track-list .favorite-button { margin-left: 2px; }
-.player-bar .now-playing { gap: 12px; }
 .now-playing-copy { flex: 1; min-width: 0; }
 .favorites-empty .search-reset { margin-top: 22px; padding: 10px 16px; border: 1px solid var(--control-line); border-radius: 5px; color: var(--accent); font-size: 12px; }
 .favorite-error { font-size: 12px; line-height: 1.8; margin-top: 15px; }

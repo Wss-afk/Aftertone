@@ -239,19 +239,42 @@ describe('focus, help and native keyboard behavior', () => {
 })
 
 describe('shortcut preferences', () => {
+  it('moves focus into settings on resize and unlocks the page before focusing search', async () => {
+    const media = Object.assign(new EventTarget(), { matches: false })
+    vi.stubGlobal('matchMedia', () => media)
+    try {
+      await start()
+      await click('.settings-toggle')
+      await click('.track-add')
+      expect(wrapper!.find('#playlist-picker').exists()).toBe(true)
+      media.matches = true
+      media.dispatchEvent(new Event('change'))
+      await flushPromises()
+      expect(wrapper!.find('#playlist-picker').exists()).toBe(false)
+      expect(document.activeElement).toBe(wrapper!.get('.settings-close').element)
+      expect(document.documentElement.style.overflow).toBe('hidden')
+      await press('/', document.activeElement!)
+      expect(document.activeElement).toBe(wrapper!.get('#track-search').element)
+      expect(document.documentElement.style.overflow).toBe('')
+      expect(wrapper!.get('.settings-toggle').attributes('aria-expanded')).toBe('false')
+    } finally { vi.unstubAllGlobals() }
+  })
+
   it('disables character shortcuts and remembers the choice, with the help button still available', async () => {
     const audio = await start(); await select(); audio.currentTime = 37
-    await click('footer .shortcuts-toggle'); await wrapper!.get('#enable-shortcuts').setValue(false)
+    await click('.settings-toggle')
+    await click('.settings-panel .shortcuts-toggle'); await wrapper!.get('#enable-shortcuts').setValue(false)
     expect(localStorage.getItem(SHORTCUTS_KEY)).toBe('false')
     await click('.shortcuts-close')
-    expect(wrapper!.get('footer .shortcuts-toggle').attributes('aria-keyshortcuts')).toBeUndefined()
+    expect(wrapper!.get('.settings-panel .shortcuts-toggle').attributes('aria-keyshortcuts')).toBeUndefined()
     for (const command of ['j', 'k', 'n', '-', 'm', '/', '?', ' ']) expect(key(command).defaultPrevented).toBe(false)
     expect(audio.currentTime).toBe(37); expect(audio.paused).toBe(false)
-    await click('footer .shortcuts-toggle')
+    await click('.settings-panel .shortcuts-toggle')
     expect((wrapper!.get('#keyboard-shortcuts').element as HTMLDialogElement).open).toBe(true)
     wrapper!.unmount(); wrapper = undefined
     await start()
-    await click('footer .shortcuts-toggle')
+    await click('.settings-toggle')
+    await click('.settings-panel .shortcuts-toggle')
     expect(wrapper!.get('#enable-shortcuts').element.checked).toBe(false)
     await wrapper!.get('#enable-shortcuts').setValue(true)
     expect(localStorage.getItem(SHORTCUTS_KEY)).toBe('true')
@@ -264,7 +287,9 @@ describe('shortcut preferences', () => {
     wrapper!.unmount(); wrapper = undefined
     vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => { throw new Error('blocked') })
     vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new Error('blocked') })
-    await start(); await click('footer .shortcuts-toggle')
+    await start()
+    await click('.settings-toggle')
+    await click('.settings-panel .shortcuts-toggle')
     await wrapper!.get('#enable-shortcuts').setValue(false)
     await click('.shortcuts-close')
     expect(key('?').defaultPrevented).toBe(false)

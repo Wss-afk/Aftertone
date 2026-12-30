@@ -50,6 +50,24 @@ async function click(selector: string) { await wrapper!.get(selector).trigger('c
 async function select() { await click('.track-list .track-button'); await wrapper!.get('audio').trigger('loadedmetadata') }
 
 describe('language preferences and messages', () => {
+  it('updates recent day groups and queue labels without restarting playback', async () => {
+    const yesterday = new Date()
+    yesterday.setDate(yesterday.getDate() - 1)
+    localStorage.setItem('aftertone.recent', JSON.stringify([{ id: 2, at: yesterday.getTime(), createdAt: tracks[1]!.createdAt }]))
+    const audio = await start()
+    await select()
+    await click('.recent-toggle')
+    await language('en')
+    expect(wrapper!.findAll('.recent-day h2').map(item => item.text())).toEqual(['Today', 'Yesterday'])
+    await click('.queue-toggle')
+    expect(wrapper!.get('.queue-source h3').text()).toBe('Up next')
+    await language('zh-CN')
+    expect(wrapper!.get('.recent-day h2').text()).toBe('今天')
+    expect(wrapper!.get('.queue-source h3').text()).toBe('接下来')
+    expect(audio.paused).toBe(false)
+    expect(HTMLMediaElement.prototype.play).toHaveBeenCalledTimes(1)
+  })
+
   it('defaults to Chinese and safely rejects invalid preferences', () => {
     expect(createI18n().locale.value).toBe('zh-CN')
     localStorage.setItem(LOCALE_KEY, 'unsupported')
@@ -101,7 +119,7 @@ it('updates all main labels, metadata and native preferences without translating
   expect(wrapper!.get('.track-name strong').text()).toBe(tracks[0]!.title)
   expect(wrapper!.get('.track-name small').text()).toBe('歌手原文')
   expect(wrapper!.get('.track-album').text()).toBe('专辑原文')
-  expect(wrapper!.get('#app-theme').findAll('option').map(option => option.text())).toEqual(['Rainy Night', 'Forest Green'])
+  expect(wrapper!.get('#app-theme').findAll('label').map(option => option.text())).toEqual(['Rainy Night', 'Forest Green'])
   expect(wrapper!.get('.track-button').attributes('aria-label')).toBe(`Play ${tracks[0]!.title}`)
   expect(wrapper!.get('.favorite-button').attributes('aria-label')).toBe(`Remove ${tracks[0]!.title} from favorites`)
   await click('.playlist-nav-item')
